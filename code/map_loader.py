@@ -13,6 +13,8 @@ import constants
 import simulation
 
 PRESET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'maps')
+BENCH_DIR = os.path.join(PRESET_DIR, 'bench')   # 10x10 / 20x20 基准地图
+MAZE_DIR = os.path.join(PRESET_DIR, 'maze')     # 随机迷宫
 
 
 def parse_map_text(text):
@@ -72,16 +74,45 @@ def load_file(path):
 
 
 def load_preset(name):
-    # 加载 maps/ 文件夹里的预设地图（name 不带 .txt 后缀）
-    return load_file(os.path.join(PRESET_DIR, name + '.txt'))
+    # 按名字加载预设地图（name 不带 .txt 后缀）：
+    # 先找 maps/ 顶层的 5x5 预设，再找 maps/bench（10x10 / 20x20 基准图），
+    # 最后找 maps/maze（随机迷宫）
+    for directory in (PRESET_DIR, BENCH_DIR, MAZE_DIR):
+        path = os.path.join(directory, name + '.txt')
+        if os.path.isfile(path):
+            return load_file(path)
+    raise FileNotFoundError(f'找不到预设地图 {name}')
+
+
+def _map_names(directory, prefix=''):
+    # 列出目录里的 .txt 地图名（不带后缀），可只保留某个前缀
+    if not os.path.isdir(directory):
+        return []
+    return [f[:-4] for f in os.listdir(directory)
+            if f.endswith('.txt') and f.startswith(prefix)]
 
 
 def list_presets():
-    # 列出所有预设地图名（不带后缀）
-    if not os.path.isdir(PRESET_DIR):
-        return []
-    return sorted(f[:-4] for f in os.listdir(PRESET_DIR)
-                  if f.endswith('.txt'))
+    # 列出 5x5 预设地图名（不带后缀）。
+    # home.txt / maze.txt 目前只有注释、没有地图内容，解析失败的直接跳过。
+    names = []
+    for name in _map_names(PRESET_DIR):
+        path = os.path.join(PRESET_DIR, name + '.txt')
+        try:
+            with open(path, encoding='utf-8') as f:
+                parse_map_text(f.read())
+        except (ValueError, OSError):
+            continue
+        names.append(name)
+    return sorted(names)
+
+
+def list_maps(size):
+    # 按尺寸列出可选地图：5x5 用顶层预设，10x10 / 20x20 用 bench + maze 里对应前缀的图
+    if size == 5:
+        return list_presets()
+    prefix = f't{size}_'
+    return sorted(set(_map_names(BENCH_DIR, prefix)) | set(_map_names(MAZE_DIR, prefix)))
 
 
 def _connected(map1, width, height, start):

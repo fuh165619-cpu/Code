@@ -94,12 +94,19 @@ def choose_map():
 
     start = None
     if choice == '1':
-        presets = map_loader.list_presets()
+        # 先选尺寸，再选具体地图：5x5 用顶层预设，10x10 / 20x20 用 bench + maze
+        print('预设地图尺寸：1. 5×5   2. 10×10   3. 20×20')
+        size_choice = input('请选择尺寸（直接回车默认 1）：').strip() or '1'
+        while size_choice not in ('1', '2', '3'):
+            print('无效选择，请输入 1 到 3')
+            size_choice = input('请选择尺寸（直接回车默认 1）：').strip() or '1'
+        size = {'1': 5, '2': 10, '3': 20}[size_choice]
+        presets = map_loader.list_maps(size)
         if not presets:
-            print('maps/ 文件夹里没有预设地图，改用手动输入')
+            print(f'maps/ 文件夹里没有 {size}×{size} 的预设地图，改用手动输入')
             start = manual_map()
         else:
-            print('可用预设地图：', '、'.join(presets))
+            print(f'可用 {size}×{size} 地图：', '、'.join(presets))
             name = input('预设地图名（直接回车默认第一个）：').strip() or presets[0]
             while name not in presets:
                 print('没有这个预设，请重新输入')

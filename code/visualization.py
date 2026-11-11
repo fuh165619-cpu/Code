@@ -164,15 +164,22 @@ def quick_anim(states, mode='single', interval=400, save=None):
 
         # 已清除的格子涂绿
         _rgba_layer(ax, cleared_layer, _mask_cells(cleared), _CLEARED_RGB, _CLEARED_ALPHA)
+        # 两名守卫同格时（例如都在起点）稍微错开画，避免看起来像一个人
+        draw_pos = [g[0] for g in guards]
+        if len(guards) == 2 and guards[0][0] == guards[1][0]:
+            gx, gy = guards[0][0]
+            ang = np.radians((guards[0][1] + guards[1][1]) * 15 + 150)
+            ox, oy = np.cos(ang) * 0.25, np.sin(ang) * 0.25
+            draw_pos = [(gx + ox, gy + oy), (gx - ox, gy - oy)]
         # 当前实际可见的格子（考虑墙遮挡）+ 守卫
         used = set()
-        for gpos, gface, color in guards:
+        for (gpos, gface, color), dpos in zip(guards, draw_pos):
             used.add(color)
             _rgba_layer(ax, vis_layers[color],
                         _mask_cells(visible_mask_at(gpos, gface)),
                         (1.0, 0.0, 0.0) if color == 'red' else (0.0, 0.0, 1.0),
                         _VISIBLE_ALPHA)
-            dynamic.extend(draw_guard(ax, gpos, gface, color))
+            dynamic.extend(draw_guard(ax, dpos, gface, color))
         for color, layer in vis_layers.items():
             if color not in used:
                 _rgba_layer(ax, layer, (), (0.0, 0.0, 0.0), 0.0)
